@@ -193,7 +193,7 @@
     "@electron/asar": "4.3.4",
     "@resvg/resvg-js": "^2.6.2",
     "electron": "^45.7.0",
-    "electron-builder": "^26.18.0",
+    "electron-builder": "27.0.0-alpha.18",
     "marked": "18.4.1",
     "prettier": "^3.10.3"
   },
