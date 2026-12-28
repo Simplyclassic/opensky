@@ -124,6 +124,18 @@ jobs:
         run: ./test/verify-windows.ps1
       - name: Package and inspect application
         run: npm run pack -- --publish never
+      - name: Build Windows installer for review
+        if: runner.os == 'Windows'
+        run: npm run dist -- --win nsis --publish never
+      - name: Upload Windows installer for review
+        if: runner.os == 'Windows'
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        with:
+          name: opensky-russian-windows-installer
+          path: dist/*Setup.exe
+          if-no-files-found: error
+          retention-days: 7
+          compression-level: 0
       - name: Launch the built AppImage and archive on X11 and check GNOME relaunch
         if: >-
           runner.os == 'Linux' && runner.environment == 'github-hosted' &&
