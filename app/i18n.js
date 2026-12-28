@@ -3234,15 +3234,22 @@ const traditionalChinese = {
   "Codex request failed.": "ChatGPT 連接器無法處理請求。",
 };
 
+const russianTranslations =
+  typeof module !== "undefined"
+    ? require("./i18n-ru")
+    : globalThis.russianUi || Object.create(null);
+
 const translations = {
   __proto__: null,
   ko: korean,
+  ru: russianTranslations,
   "zh-Hans": simplifiedChinese,
   "zh-Hant": traditionalChinese,
 };
 
 function language(locale) {
   if (/^ko(?:[-_]|$)/i.test(locale)) return "ko";
+  if (/^ru(?:[-_]|$)/i.test(locale)) return "ru";
   if (!/^zh(?:[-_]|$)/i.test(locale)) return "en";
   // A script subtag takes precedence over the region (e.g. zh-Hans-HK).
   return /^zh[-_](?:Hant|TW|HK|MO)(?:[-_]|$)/i.test(locale)
@@ -3303,6 +3310,7 @@ if (typeof module !== "undefined")
     translateDocument,
     tables: {
       ko: korean,
+      ru: russianTranslations,
       "zh-Hans": simplifiedChinese,
       "zh-Hant": traditionalChinese,
     },

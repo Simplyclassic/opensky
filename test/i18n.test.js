@@ -1,16 +1,81 @@
 const test = require("node:test");
 const assert = require("node:assert/strict");
+const { readFileSync } = require("node:fs");
+const path = require("node:path");
+const vm = require("node:vm");
 const { language, translate, translateDocument } = require("../app/i18n");
 const { longPause } = require("../app/commands");
 
 test("Korean regional variants select Korean and unsupported UI locales fall back to English", () => {
   for (const locale of ["ko", "ko-KR", "ko_KR", "KO-kp"])
     assert.equal(language(locale), "ko");
+  for (const locale of ["ru", "ru-RU", "ru_RU", "RU-by"])
+    assert.equal(language(locale), "ru");
   for (const locale of ["en", "ja-JP", "kok", undefined])
     assert.equal(language(locale), "en");
   assert.equal(translate("en", "Start listening"), "Start listening");
   assert.equal(translate("ko", "Start listening"), "듣기 시작");
+  assert.equal(translate("ru", "Start listening"), "Начать слушать");
+  assert.equal(translate("ru", "Settings"), "Настройки");
+  assert.equal(translate("ru", "External diagnostic"), "External diagnostic");
   assert.equal(translate("ko", "External diagnostic"), "External diagnostic");
+});
+
+test("Russian phrases are real translations and missing keys keep the English fallback", () => {
+  const russian = require("../app/i18n-ru");
+  for (const [text, translation] of Object.entries(russian)) {
+    assert.notEqual(
+      translation,
+      text,
+      "Russian table has no English fallback: " + text,
+    );
+    assert.match(
+      translation,
+      /\p{Script=Cyrillic}/u,
+      "Russian translation: " + text,
+    );
+  }
+  assert.equal(translate("ru", "External diagnostic"), "External diagnostic");
+  assert.equal(translate("ru", "Start listening"), "Начать слушать");
+});
+
+test("Russian phrasebook declares each key once", () => {
+  const source = readFileSync(
+    path.join(__dirname, "../app/i18n-ru.js"),
+    "utf8",
+  );
+  const keys = [
+    ...source.matchAll(/^  ("(?:[^"\\]|\\.)*"|[A-Za-z_$][\w$]*):/gm),
+  ].map(([, key]) => (key.startsWith('"') ? JSON.parse(key) : key));
+  assert.equal(
+    new Set(keys).size,
+    keys.length,
+    "duplicate Russian translation key",
+  );
+});
+
+test("Russian phrasebook loads before i18n in each renderer and shares no lexical names", () => {
+  const app = path.join(__dirname, "../app");
+  for (const html of ["bar.html", "setup.html", "coach.html", "helper.html"]) {
+    const source = readFileSync(path.join(app, html), "utf8");
+    const russian = source.indexOf('<script src="i18n-ru.js"></script>');
+    const common = source.indexOf('<script src="i18n.js"></script>');
+    assert(russian >= 0 && common > russian, html);
+  }
+  const context = vm.createContext({});
+  for (const script of ["i18n-ru.js", "i18n.js"])
+    vm.runInContext(readFileSync(path.join(app, script), "utf8"), context, {
+      filename: script,
+    });
+  assert.equal(vm.runInContext('language("ru-RU")', context), "ru");
+  assert.equal(
+    vm.runInContext('translate("ru", "Settings")', context),
+    "Настройки",
+  );
+  assert.equal(
+    vm.runInContext('translate("ru", "Untranslated diagnostic")', context),
+    "Untranslated diagnostic",
+  );
 });
 
 test("setup translates server and key errors without changing the examples", () => {
@@ -161,6 +226,7 @@ test("static localization updates text and ARIA, but not option values or script
     ["ko", "설정", "듣기 시작", "설정 닫기"],
     ["zh-Hans", "设置", "开始聆听", "关闭设置"],
     ["zh-Hant", "設定", "開始聆聽", "關閉設定"],
+    ["ru", "Настройки", "Начать слушать", "Закрыть настройку"],
   ]) {
     label.data = "  Settings\n";
     attrs.set("aria-label", "Start listening");
