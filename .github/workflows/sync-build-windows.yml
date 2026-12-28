@@ -42,12 +42,11 @@ jobs:
           node-version: 24
           cache: npm
       - run: npm ci --ignore-scripts
-      - run: npm run dist -- --publish never
+      - run: npm run dist -- --win zip --publish never
       - uses: actions/upload-artifact@v4
         with:
           name: opensky-windows
           path: |
-            dist/*.exe
             dist/*.zip
           if-no-files-found: error
           retention-days: 30
